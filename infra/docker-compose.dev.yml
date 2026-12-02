@@ -1,0 +1,36 @@
+# =====================================================================
+# VERSUS · Bases de datos para desarrollo en local
+# ---------------------------------------------------------------------
+# Levanta PostgreSQL y MongoDB en tu ordenador con un solo comando.
+#
+#   Arrancar:  docker compose -f infra/docker-compose.dev.yml up -d
+#   Parar:     docker compose -f infra/docker-compose.dev.yml down
+#   Borrar los datos y empezar de cero (¡cuidado!):
+#              docker compose -f infra/docker-compose.dev.yml down -v
+#
+# Las tablas NO se crean aquí: las crea la API (Flyway) al arrancar.
+# =====================================================================
+services:
+  postgres:
+    image: postgres:16
+    container_name: versus-postgres
+    environment:
+      POSTGRES_DB: versus
+      POSTGRES_USER: versus
+      POSTGRES_PASSWORD: versus      # solo para local; en el servidor va en .env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_datos:/var/lib/postgresql/data   # los datos sobreviven al apagar
+
+  mongo:
+    image: mongo:7
+    container_name: versus-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_datos:/data/db
+
+volumes:
+  postgres_datos:
+  mongo_datos:

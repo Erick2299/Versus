@@ -1,0 +1,6 @@
+# Secretos: contraseñas, claves de Stripe, etc. Nunca a GitHub.
+.env
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
