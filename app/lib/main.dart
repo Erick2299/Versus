@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:app/pantallas/registro.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   runApp(const MyApp());
@@ -13,6 +14,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Versus',
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
         // This is the theme of your application.
         //
@@ -29,10 +36,103 @@ class MyApp extends StatelessWidget {
         //
         // This works for code too, not just values: Most code changes can be
         // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        splashFactory: NoSplash.splashFactory,
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: _NoPageTransitionsBuilder(),
+            TargetPlatform.iOS: _NoPageTransitionsBuilder(),
+            TargetPlatform.linux: _NoPageTransitionsBuilder(),
+            TargetPlatform.macOS: _NoPageTransitionsBuilder(),
+            TargetPlatform.windows: _NoPageTransitionsBuilder(),
+            TargetPlatform.fuchsia: _NoPageTransitionsBuilder(),
+          },
+        ),
+        colorScheme: const ColorScheme.light(
+          primary: Color(0xFF5530DB),
+          onPrimary: Colors.white,
+          secondary: Color(0xFFFF6B2C),
+          onSecondary: Colors.white,
+          surface: Color(0xFFF3F0FF),
+          onSurface: Color(0xFF15141B),
+          outline: Color(0xFFD9D7E0),
+          error: Color(0xFFBA2318),
+          onError: Colors.white,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF3F0FF),
+        textTheme: GoogleFonts.interTextTheme().apply(
+          bodyColor: const Color(0xFF15141B),
+          displayColor: const Color(0xFF15141B),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          hintStyle: GoogleFonts.inter(
+            fontSize: 14,
+            height: 20 / 14,
+            color: const Color(0xFFA3A0AE),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFD9D7E0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFD9D7E0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFF5530DB), width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFBA2318), width: 1.5),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Color(0xFFBA2318), width: 1.5),
+          ),
+        ),
+        dividerTheme: const DividerThemeData(
+          color: Color(0xFFD9D7E0),
+          thickness: 1,
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF5530DB),
+            textStyle: GoogleFonts.inter(
+              fontSize: 16,
+              height: 20 / 16,
+              fontWeight: FontWeight.w700,
+            ),
+            side: const BorderSide(color: Color(0xFF5530DB)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
       ),
       home: const RegistroPage(),
     );
+  }
+}
+
+class _NoPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return child;
   }
 }
 
