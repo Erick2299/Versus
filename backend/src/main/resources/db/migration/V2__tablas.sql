@@ -46,3 +46,53 @@ CREATE TABLE tokens_recuperacion (
     expira_en   TIMESTAMP    NOT NULL,
     usado       BOOLEAN      NOT NULL DEFAULT FALSE
 );
+
+
+
+-- ---------------------------------------------------------------------
+-- categorias y juegos
+-- "Catan" es un juego de la categoría "Juegos de mesa".
+-- ---------------------------------------------------------------------
+CREATE TABLE categorias (
+    id      BIGSERIAL   PRIMARY KEY,
+    nombre  VARCHAR(60) NOT NULL UNIQUE
+);
+
+CREATE TABLE juegos (
+    id            BIGSERIAL   PRIMARY KEY,
+    categoria_id  BIGINT      NOT NULL REFERENCES categorias (id),
+    nombre        VARCHAR(80) NOT NULL,
+
+    -- No puede haber dos "Catan" en la misma categoría
+    CONSTRAINT uq_juegos_categoria_nombre UNIQUE (categoria_id, nombre)
+);
+
+
+-- ---------------------------------------------------------------------
+-- torneos
+-- ---------------------------------------------------------------------
+CREATE TABLE torneos (
+    id                  BIGSERIAL     PRIMARY KEY,
+    organizador_id      BIGINT        NOT NULL REFERENCES usuarios (id),
+    juego_id            BIGINT        NOT NULL REFERENCES juegos (id),
+    nombre              VARCHAR(120)  NOT NULL,
+    descripcion         TEXT          NOT NULL,
+    normas              TEXT          NOT NULL,
+    fecha_hora          TIMESTAMP     NOT NULL,
+    direccion           VARCHAR(200)  NOT NULL,
+    ciudad              VARCHAR(80)   NOT NULL,
+    provincia           VARCHAR(60)   NOT NULL,
+    plazas_max          INT           NOT NULL,
+    plazas_ocupadas     INT           NOT NULL DEFAULT 0,
+    precio_cent         INT           NOT NULL DEFAULT 0,    -- 0 = gratis
+    premios             TEXT,
+    estado              estado_torneo NOT NULL DEFAULT 'PUBLICADO',
+    revisado            BOOLEAN       NOT NULL DEFAULT FALSE, -- moderación del administrador
+    motivo_cancelacion  TEXT,
+    creado_en           TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_torneos_plazas_max CHECK (plazas_max >= 2),
+    -- Nunca más inscritos que plazas (requisito 35.3)
+    CONSTRAINT ck_torneos_plazas_ocupadas CHECK (plazas_ocupadas BETWEEN 0 AND plazas_max),
+    CONSTRAINT ck_torneos_precio CHECK (precio_cent >= 0)
+);
