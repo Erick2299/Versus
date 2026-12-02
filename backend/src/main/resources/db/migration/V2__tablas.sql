@@ -1,0 +1,48 @@
+-- =====================================================================
+-- VERSUS · Tablas (PostgreSQL)
+-- ---------------------------------------------------------------------
+-- Modelo relacional del documento técnico (2.2). Usa los tipos ENUM
+-- creados en V1__esquema_inicial.sql.
+-- =====================================================================
+
+
+-- ---------------------------------------------------------------------
+-- usuarios
+-- Participantes, organizadores y administradores (el rol los distingue).
+-- ---------------------------------------------------------------------
+CREATE TABLE usuarios (
+    id                 BIGSERIAL    PRIMARY KEY,
+    nombre             VARCHAR(80)  NOT NULL,
+    email              VARCHAR(120) NOT NULL UNIQUE,
+    password_hash      VARCHAR(255),                         -- NULL si solo entra con Google
+    google_id          VARCHAR(60)  UNIQUE,                  -- NULL si no usa Google
+    fecha_nacimiento   DATE         NOT NULL,
+    ciudad             VARCHAR(80)  NOT NULL,
+    descripcion        VARCHAR(300),
+    foto_url           VARCHAR(255),
+    idioma             VARCHAR(2)   NOT NULL DEFAULT 'es',
+    rol                rol_usuario  NOT NULL DEFAULT 'PARTICIPANTE',
+    stripe_account_id  VARCHAR(60),                          -- cuenta de Stripe Connect (organizador)
+    cobros_activos     BOOLEAN      NOT NULL DEFAULT FALSE,  -- Stripe ya la ha verificado
+    bloqueado          BOOLEAN      NOT NULL DEFAULT FALSE,
+    motivo_bloqueo     VARCHAR(255),
+    creado_en          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Idiomas de la app: castellano, catalán e inglés (requisito 45)
+    CONSTRAINT ck_usuarios_idioma CHECK (idioma IN ('es', 'ca', 'en')),
+    -- Tiene que poder entrar de alguna forma: con contraseña o con Google
+    CONSTRAINT ck_usuarios_acceso CHECK (password_hash IS NOT NULL OR google_id IS NOT NULL)
+);
+
+
+-- ---------------------------------------------------------------------
+-- tokens_recuperacion
+-- Enlaces de "he olvidado mi contraseña" (requisito 39.2).
+-- ---------------------------------------------------------------------
+CREATE TABLE tokens_recuperacion (
+    id          BIGSERIAL    PRIMARY KEY,
+    usuario_id  BIGINT       NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
+    token_hash  VARCHAR(255) NOT NULL UNIQUE,
+    expira_en   TIMESTAMP    NOT NULL,
+    usado       BOOLEAN      NOT NULL DEFAULT FALSE
+);
