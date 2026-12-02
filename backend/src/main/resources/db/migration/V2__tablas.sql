@@ -96,3 +96,79 @@ CREATE TABLE torneos (
     CONSTRAINT ck_torneos_plazas_ocupadas CHECK (plazas_ocupadas BETWEEN 0 AND plazas_max),
     CONSTRAINT ck_torneos_precio CHECK (precio_cent >= 0)
 );
+
+
+
+-- ---------------------------------------------------------------------
+-- inscripciones
+-- Une a un participante con un torneo, con datos propios.
+-- ---------------------------------------------------------------------
+CREATE TABLE inscripciones (
+    id                BIGSERIAL          PRIMARY KEY,
+    torneo_id         BIGINT             NOT NULL REFERENCES torneos (id),
+    participante_id   BIGINT             NOT NULL REFERENCES usuarios (id),
+    estado            estado_inscripcion NOT NULL DEFAULT 'PENDIENTE_PAGO',
+    normas_aceptadas  BOOLEAN            NOT NULL,
+    motivo_baja       VARCHAR(255),
+    creada_en         TIMESTAMP          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Nadie se inscribe dos veces en el mismo torneo (requisito 7.2)
+    CONSTRAINT uq_inscripciones_torneo_participante UNIQUE (torneo_id, participante_id),
+    -- Para inscribirse hay que aceptar las normas
+    CONSTRAINT ck_inscripciones_normas CHECK (normas_aceptadas = TRUE)
+);
+
+
+-- ---------------------------------------------------------------------
+-- suscripciones
+-- Suscripción mensual del organizador (9,99 €/mes).
+-- ---------------------------------------------------------------------
+CREATE TABLE suscripciones (
+    id                      BIGSERIAL          PRIMARY KEY,
+    usuario_id              BIGINT             NOT NULL REFERENCES usuarios (id),
+    estado                  estado_suscripcion NOT NULL DEFAULT 'ACTIVA',
+    stripe_subscription_id  VARCHAR(60)        NOT NULL UNIQUE,
+    inicio                  TIMESTAMP          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    proxima_renovacion      TIMESTAMP          NOT NULL,
+    cancelar_al_final       BOOLEAN            NOT NULL DEFAULT FALSE
+);
+
+
+-- ---------------------------------------------------------------------
+-- pagos
+-- Un pago es de una inscripción O de una suscripción, nunca de las dos.
+-- ---------------------------------------------------------------------
+CREATE TABLE pagos (
+    id              BIGSERIAL   PRIMARY KEY,
+    inscripcion_id  BIGINT      REFERENCES inscripciones (id),
+    suscripcion_id  BIGINT      REFERENCES suscripciones (id),
+    tipo            tipo_pago   NOT NULL,
+    importe_cent    INT         NOT NULL,
+    estado          estado_pago NOT NULL DEFAULT 'PENDIENTE',
+    stripe_id       VARCHAR(80) NOT NULL UNIQUE,
+    creado_en       TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_pagos_importe CHECK (importe_cent > 0),
+    -- Si es de tipo INSCRIPCION, solo lleva inscripcion_id; si es SUSCRIPCION, solo suscripcion_id
+    CONSTRAINT ck_pagos_origen CHECK (
+        (tipo = 'INSCRIPCION' AND inscripcion_id IS NOT NULL AND suscripcion_id IS NULL) OR
+        (tipo = 'SUSCRIPCION' AND suscripcion_id IS NOT NULL AND inscripcion_id IS NULL)
+    )
+);
+
+
+-- ---------------------------------------------------------------------
+-- reembolsos
+-- Forma parte del pago (composición): si se borra el pago, se borra.
+-- ---------------------------------------------------------------------
+CREATE TABLE reembolsos (
+    id                BIGSERIAL        PRIMARY KEY,
+    pago_id           BIGINT           NOT NULL REFERENCES pagos (id) ON DELETE CASCADE,
+    importe_cent      INT              NOT NULL,
+    motivo            motivo_reembolso NOT NULL,
+    estado            estado_pago      NOT NULL DEFAULT 'PENDIENTE',
+    stripe_refund_id  VARCHAR(80)      UNIQUE,                  -- lo da Stripe al crear el reembolso
+    creado_en         TIMESTAMP        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_reembolsos_importe CHECK (importe_cent > 0)
+);
